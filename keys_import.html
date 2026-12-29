@@ -1,0 +1,4 @@
+{% extends "base.html" %}{% block c %}<div class="card" style="max-width:640px"><h1>Import API keys</h1>
+<p class="mute">Choose a plain text file with one key per line, for example <code>upstox_client_id=YOUR_KEY</code>. Names: upstox_client_id, upstox_client_secret, zerodha_api_key, zerodha_api_secret, gemini_key, groq_key, mtf_rate. Keys are saved encrypted; the file itself is not kept.</p>
+<form method="post" enctype="multipart/form-data"><input type="hidden" name="csrf" value="{{csrf}}"><input type="file" name="file" accept=".txt"><br><br>
+<label>Or paste lines here<textarea name="text" rows="6" style="width:100%"></textarea></label><br><br><button class="btn">Import keys</button></form></div>{% endblock %}

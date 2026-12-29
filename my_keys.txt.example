@@ -1,0 +1,11 @@
+# Copy this file to my_keys.txt (same folder, or the folder ABOVE your swing-desk folders so every new version finds it).
+# One key per line, no spaces around the = sign, no quotes. Lines starting with # are ignored.
+# The app reads this file every time it starts. Daily broker logins are still done with the Connect buttons.
+upstox_client_id=
+upstox_client_secret=
+zerodha_api_key=
+zerodha_api_secret=
+gemini_key=
+groq_key=
+mtf_rate=
+# optional: gemini_model=   groq_model=

@@ -1,0 +1,46 @@
+{% extends "base.html" %}{% block c %}
+<div class="card" id="runall"><h2>Run all scanners</h2><p class="mute">Runs every scanner in order (Nifty 500, headlines, screener, retracement, breakout retest, ETFs, blast-outs, recommendations), with a percentage for each section and a total.</p>
+<form method="post" action="/scan/all"><input type="hidden" name="csrf" value="{{csrf}}"><button class="btn">Run all scanners</button></form>
+<div id="ra" style="margin-top:12px"></div></div>
+<script>
+(function(){function draw(d){const el=document.getElementById("ra");if(!el||!d.sections)return;
+el.innerHTML='<p><b>Total: '+d.overall+'%</b> <span class="mute">'+(d.msg||'')+'</span></p><div style="background:rgba(255,255,255,.1);height:10px;border-radius:8px;margin-bottom:10px"><div style="width:'+d.overall+'%;height:10px;border-radius:8px;background:linear-gradient(90deg,#ff7eb6,#7afcff,#fff07c)"></div></div>'+
+d.sections.map(s=>'<div style="margin:6px 0"><span>'+s.label+'</span> <span class="mute">'+s.state+' · '+s.pct+'%</span><div style="background:rgba(255,255,255,.08);height:6px;border-radius:6px"><div style="width:'+s.pct+'%;height:6px;border-radius:6px;background:'+(s.state==='done'?'#3ddc84':s.state==='running'?'#7afcff':'#555')+'"></div></div></div>').join('')}
+function poll(){fetch("/api/all").then(r=>r.json()).then(d=>{draw(d);if(d.running)setTimeout(poll,1500)}).catch(()=>{})}
+poll()})();
+</script>
+<div id="desk" class="kpis" style="margin-bottom:16px"><div class="kpi"><span class="mute">Loading your desk…</span></div></div>
+<script>
+(function(){const f=(n,d=0)=>n==null?"–":Number(n).toLocaleString("en-IN",{maximumFractionDigits:d});
+fetch("/api/desk").then(r=>r.json()).then(d=>{const k=(t,v,s,c)=>'<div class="kpi"><span class="mute">'+t+'</span><b class="'+(c||"")+'">'+v+'</b><small class="mute">'+s+'</small></div>';
+const dayc=d.nifty_day>=0?"up":"down";
+document.getElementById("desk").innerHTML=
+ k("Nifty 50", d.nifty?f(d.nifty):"–", d.nifty_day!=null?(d.nifty_day>=0?"+":"")+d.nifty_day+"% today":"Connect Upstox", dayc)+
+ k("Market mode", d.mode||"Not scored yet", d.meter!=null?"Acceleration meter "+d.meter+"/100":"Load the meter below", d.mode==="Risk-off"?"down":d.mode==="Risk-on"?"up":"")+
+ k("Stocks ranked", f(d.ranked), "Nifty 500 scan", "")+
+ k("Strong candidates", f(d.strong), "screener score 8.5+", "up")+
+ k("Breakouts ready", f(d.ready), "breakout retest", "up")+
+ k("Recommendations", f(d.reco), "best of the best on the Recommendations page", "")+
+ k("Portfolio value", d.port_value!=null?"₹"+f(d.port_value):"–", d.port_n!=null?d.port_n+" holdings":"Connect Upstox", "")+
+ k("Portfolio returns", d.port_pnl!=null?(d.port_pnl>=0?"+":"")+"₹"+f(d.port_pnl):"–", d.port_pnlp!=null?(d.port_pnlp>=0?"+":"")+d.port_pnlp+"%":"", d.port_pnl>=0?"up":"down");
+}).catch(()=>{document.getElementById("desk").innerHTML='<div class="kpi"><span class="mute">Home desk unavailable right now.</span></div>'})})();
+</script>
+<div class="card" id="meter"><h2>Nifty acceleration meter</h2><p class="mute">How much the market itself supports new equity buying right now (1 = very weak, 100 = very strong): Nifty technicals 40%, Nifty 50 company fundamentals 30%, sentiment 30%.</p>
+<div id="mg" class="mute">Loading…</div>
+<form method="post" action="/scan/start/nfund" style="margin-top:8px"><input type="hidden" name="csrf" value="{{csrf}}"><button class="btn" style="padding:4px 12px">Load Nifty 50 fundamentals</button> <span class="mute" id="mn"></span></form></div>
+<script>
+(function(){const P=(cx,cy,r,a)=>[cx+r*Math.cos(Math.PI-a*Math.PI/180),cy-r*Math.sin(Math.PI-a*Math.PI/180)];
+function arc(a0,a1,col){const s=P(110,110,86,a0),e=P(110,110,86,a1);return '<path d="M'+s[0]+' '+s[1]+' A86 86 0 0 1 '+e[0]+' '+e[1]+'" stroke="'+col+'" stroke-width="16" fill="none"/>'}
+fetch("/api/meter").then(r=>r.json()).then(d=>{const el=document.getElementById("mg");if(d.error){el.textContent=d.error;return}
+const ang=d.score*1.8,n=P(110,110,74,180-ang);const bars=d.parts.map(p=>'<details style="margin:6px 0"><summary><b>'+p.name+'</b> '+p.value+'/100 <span class="mute">(weight '+p.weight+'%)</span></summary><div style="background:rgba(255,255,255,.08);border-radius:6px;height:8px;margin:6px 0"><div style="width:'+p.value+'%;height:8px;border-radius:6px;background:var(--acc)"></div></div><ul>'+p.why.map(w=>'<li></li>').join('')+'</ul></details>').join('');
+el.innerHTML='<div style="display:flex;flex-wrap:wrap;gap:24px;align-items:center"><div style="width:260px"><svg viewBox="0 0 220 130">'+arc(0,36,"#ff6b5e")+arc(36,72,"#f5a45a")+arc(72,126,"#f5c451")+arc(126,180,"#5ee27f")+'<line x1="110" y1="110" x2="'+(110+74*Math.cos((180-ang)*Math.PI/180*-1+Math.PI))+'" y2="'+(110-74*Math.sin(Math.PI-ang*Math.PI/180))+'" stroke="currentColor" stroke-width="3"/><circle cx="110" cy="110" r="6" fill="currentColor"/></svg><div style="text-align:center;margin-top:-18px"><span class="stat">'+d.score+'</span><span class="mute">/100</span><div><b>'+d.label+'</b></div></div></div><div style="flex:1;min-width:260px">'+(d.situation?'<p><b>Situation:</b> '+d.situation+'</p>':'')+bars+(d.notes.length?'<p class="mute">'+d.notes.join(' · ')+'</p>':'')+'</div></div>';
+document.querySelectorAll("#mg details").forEach((det,i)=>{const ul=det.querySelector("ul");d.parts[i].why.forEach((w,j)=>{ul.children[j].textContent=w})});
+document.getElementById("mn").textContent=d.fund_at?("Fundamentals as of "+d.fund_at):(d.nfund&&d.nfund!=="No scan yet"?d.nfund:"")}).catch(()=>{document.getElementById("mg").textContent="Meter unavailable right now."})})();
+</script>
+<div class="card"><h1>Welcome back</h1><p class="mute">Manual research only. This app never places orders.</p>
+<div class="grid"><div class="tile"><span class="mute">Upstox (prices)</span><div class="stat">{% if st.upstox_token %}<span class="up">Live</span>{% else %}Off{% endif %}</div><span class="mute">{{ ("since " + st.upstox_token) if st.upstox_token else "Not connected" }}</span><br><a href="/connect/upstox">{{ "Reconnect" if st.upstox_token else "Connect" }}</a></div>
+<div class="tile"><span class="mute">Zerodha (holdings)</span><div class="stat">{% if st.zerodha_token %}<span class="up">Live</span>{% else %}Off{% endif %}</div><span class="mute">{{ ("since " + st.zerodha_token) if st.zerodha_token else "Not connected" }}</span><br><a href="/connect/zerodha">{{ "Reconnect" if st.zerodha_token else "Connect" }}</a></div></div>
+<p class="mute">Both brokers need a fresh login each trading day.</p></div>
+<div class="grid"><a class="tile" href="/holdings"><b>Holdings</b><span class="mute">Your portfolio, ranked with news</span></a><a class="tile" href="/scanner"><b>Nifty 500 scanner</b><span class="mute">Swing rank with news mood</span></a>
+<a class="tile" href="/lookup"><b>360° Stock View</b><span class="mute">Every rank and signal for one stock, in one place</span></a><a class="tile" href="/screener"><b>Stock screener</b><span class="mute">Entry, stop, targets, dividends</span></a><a class="tile" href="/breakouts"><b>Breakout retest</b><span class="mute">Broke a 1-year high, now rebasing</span></a><a class="tile" href="/retrace"><b>Retracement scan</b><span class="mute">Healthy pullbacks vs broken trends</span></a>
+<a class="tile" href="/etfs"><b>ETF scanner</b><span class="mute">Trend and industry news</span></a><a class="tile" href="/etf-planner"><b>ETF planner</b><span class="mute">Split an amount across themes</span></a><a class="tile" href="/stock-planner"><b>Stock planner</b><span class="mute">Split an amount across top picks</span></a></div>{% endblock %}
