@@ -1,0 +1,52 @@
+{% extends "base.html" %}{% block c %}
+<div class="head"><div><h1>Holdings</h1><span class="mute" id="stamp">{% for k,v in stamps.items() %}{{k}} synced {{v}} · {% endfor %}prices live{% if lt %} as of {{lt}}{% endif %} · Rank = 75% technical + 25% news; refreshes when you reload the page</span></div>
+<div><button class="btn" id="rf">Refresh prices</button> <a href="/diagnostics">Broker diagnostics</a></div></div>
+{% for n in notes %}<p class="flash">{{n}}</p>{% endfor %}
+<div class="ctl"><a class="chip g" href="/holdings">Holdings</a> <a class="chip" href="/positions">Positions &amp; today's trades</a> <span class="mute" style="margin-left:12px">Click a card below to filter or sort the table</span> <span id="fl" class="chip a" hidden></span></div>
+<div class="kpis">
+<div class="kpi click" data-act="value"><span class="mute">Total value</span><b id="k-val">₹{{ "{:,.0f}".format(kpi.value) }}</b><small class="mute">Invested ₹{{ "{:,.0f}".format(kpi.invested) }}</small></div>
+<div class="kpi click" data-act="profit"><span class="mute">Total returns</span><b id="k-ret" class="{{ 'up' if kpi.pnl>=0 else 'down' }}">{{ "{:+,.0f}".format(kpi.pnl) }}</b><small id="k-retp" class="{{ 'up' if kpi.pnl>=0 else 'down' }}">{{ "{:+.1f}".format(kpi.pnlp) }}%</small></div>
+<div class="kpi click" data-act="mtf"><span class="mute">MTF value</span><b id="k-mtf">{{ ("₹{:,.0f}".format(kpi.mtf)) if kpi.mtf else "None found" }}</b><small class="mute">{% if kpi.funded %}Funded ≈ ₹{{ "{:,.0f}".format(kpi.funded) }}{% else %}Check Broker diagnostics{% endif %}</small></div>
+<div class="kpi"><span class="mute">MTF interest (est.)</span><b>{{ ("₹{:,.0f}/day".format(kpi.daily)) if kpi.daily else "–" }}</b><small class="mute">{% if kpi.rate %}at {{kpi.rate}}% a year, about ₹{{ "{:,.0f}".format((kpi.daily or 0)*30) }}/month{% else %}Set your MTF rate in Settings{% endif %}</small></div>
+<div class="kpi"><span class="mute">Cash available</span><b>{{ ("₹{:,.0f}".format(kpi.cash)) if kpi.cash is not none else "Not available" }}</b><small class="mute">{% if kpi.margin %}Upstox margin ₹{{ "{:,.0f}".format(kpi.margin) }} (includes pledged shares){% else %}Free cash in your accounts{% endif %}</small></div>
+<div class="kpi click" data-act="review"><span class="mute">Portfolio health</span><b>{{kpi.healthy}} of {{kpi.n}} healthy</b><small class="{{ 'down' if kpi.review else 'mute' }}">{{kpi.review}} need review · avg score {{ "{:.1f}".format(kpi.wscore) }}/10</small></div>
+<div class="kpi click" data-act="negnews"><span class="mute">News mood</span><b>{{kpi.pos}} good · {{kpi.neg}} bad</b><small class="mute">recent headlines on your stocks</small></div>
+<div class="kpi click" data-act="top3"><span class="mute">Concentration</span><b>{{ "{:.0f}".format(kpi.top3) }}%</b><small class="mute">in your top 3 holdings</small></div>
+<div class="kpi click" data-act="winners"><span class="mute">Winners</span><b>{{kpi.win}} of {{kpi.n}}</b><small class="mute">holdings in profit</small></div></div>
+<div class="ctl"><span class="mute">Broker</span> <button class="chip f on" data-f="b" data-v="">All</button><button class="chip f" data-f="b" data-v="Zerodha">Zerodha</button><button class="chip f" data-f="b" data-v="Upstox">Upstox</button>
+<span class="mute" style="margin-left:14px">Status</span> <button class="chip f on" data-f="s" data-v="">All</button><button class="chip f" data-f="s" data-v="Healthy">Healthy</button><button class="chip f" data-f="s" data-v="Watch">Watch</button><button class="chip f" data-f="s" data-v="Review">Review</button></div>
+<div class="card wrap"><table id="ht"><thead><tr>{% for l in ["Stock","Broker","Qty","Avg price","Live price","Value","Return %","Profit ₹","Score","News","Rank","Trend","Status"] %}<th data-i="{{loop.index0}}" {% if l!="Trend" %}class="s"{% endif %}>{{l}}{% if l!="Trend" %} <i>↕</i>{% endif %}</th>{% endfor %}</tr></thead>
+{% for r in rows %}<tbody class="h" data-b="{{r.source}}" data-s="{{r.status}}" data-q="{{r.qty}}" data-a="{{r.avg}}" data-k="NSE_EQ|{{r.isin}}" data-tag="{{r.tag}}" data-n="{{ r.news.label if r.news else '' }}" data-w="{{ 1 if (r.pnl or 0)>0 else 0 }}">
+<tr class="m"><td data-v="{{r.symbol}}"><b>{{r.symbol}}</b>{% if r.tag %} <span class="chip a">{{r.tag}}</span>{% endif %}</td><td data-v="{{r.source}}">{{r.source}}</td><td data-v="{{r.qty}}">{{r.qty}}</td><td data-v="{{r.avg}}">{{ "{:,.2f}".format(r.avg) }}</td>
+<td class="px" data-v="{{r.ltp}}">{{ "{:,.2f}".format(r.ltp) }}</td><td class="vl" data-v="{{r.value}}">{{ "{:,.0f}".format(r.value) }}</td><td class="rt {{ 'up' if (r.pnl or 0)>=0 else 'down' }}" data-v="{{r.pnl if r.pnl is not none else -999}}">{{ "{:+.1f}%".format(r.pnl) if r.pnl is not none else "–" }}</td>
+<td class="pf {{ 'up' if r.qty*(r.ltp-r.avg)>=0 else 'down' }}" data-v="{{ r.qty*(r.ltp-r.avg) }}">{{ "{:+,.0f}".format(r.qty*(r.ltp-r.avg)) }}</td><td data-v="{{r.score if r.score is not none else -1}}">{{ r.score if r.score is not none else "–" }}</td><td data-v="{{ r.news.score if r.news else -1 }}">{% if r.news %}<span class="chip {{ {'Positive':'g','Neutral':'a','Negative':'r'}[r.news.label] }}" title="{{r.news.headline}}">{{r.news.label}}</span>{% else %}–{% endif %}</td><td data-v="{{r.rank}}"><b>{{r.rank}}</b></td><td>{{r.spark|safe}}</td><td data-v="{{r.status}}"><span class="chip {{ {'Healthy':'g','Watch':'a','Review':'r'}.get(r.status,'') }}">{{r.status}}</span></td></tr>
+<tr class="det" hidden><td colspan="13"><div class="two"><div><h2>What to do</h2>{% if r.rec %}<ul>{% for x in r.rec %}<li>{{x}}</li>{% endfor %}</ul>{% else %}<p class="mute">{{r.err or "No analysis available."}}</p>{% endif %}
+<p><a href="/why/{{r.symbol}}">Full score detail 💡</a> · <a href="/stats/{{r.symbol}}">Odds of hitting targets</a> · <a href="/research/{{r.symbol}}">AI research</a></p></div>
+<div><h2>In simple words</h2><button class="btn ex" data-s="{{r.symbol}}">Explain this score</button><div class="exo mute"></div></div></div></td></tr></tbody>{% endfor %}</table>
+{% if not rows %}<p class="mute">No holdings found.</p>{% endif %}</div>
+<script>
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)],fm=(n,d=0)=>n.toLocaleString("en-IN",{maximumFractionDigits:d,minimumFractionDigits:d});
+let fb="",fs="",dir=1,fx=null;
+function apply(){$$("tbody.h").forEach(t=>t.hidden=(fb&&t.dataset.b!==fb)||(fs&&t.dataset.s!==fs)||(fx&&!fx(t)))}
+$$(".f").forEach(b=>b.onclick=()=>{$$(".f[data-f="+b.dataset.f+"]").forEach(x=>x.classList.remove("on"));b.classList.add("on");b.dataset.f=="b"?fb=b.dataset.v:fs=b.dataset.v;apply()});
+function sortCol(i,d){const tb=$("#ht"),v=t=>{const x=t.querySelector("tr.m").children[i].dataset.v,n=parseFloat(x);return isNaN(n)?x.toLowerCase():n};$$("tbody.h").sort((a,b)=>{const x=v(a),y=v(b);return(x>y?1:x<y?-1:0)*d}).forEach(t=>tb.appendChild(t))}
+$$("th.s").forEach(th=>th.onclick=()=>{const d=th.dataset.d=="1"?-1:1;$$("th.s").forEach(x=>{x.dataset.d="";x.querySelector("i").textContent="↕"});th.dataset.d=d;th.querySelector("i").textContent=d>0?"▲":"▼";sortCol(+th.dataset.i,d)});
+const acts={review:["Needs review",t=>t.dataset.s==="Review"],negnews:["Negative news",t=>t.dataset.n==="Negative"],winners:["In profit",t=>t.dataset.w==="1"],mtf:["MTF holdings",t=>t.dataset.tag==="MTF"]};
+function clearF(){fx=null;$$("tbody.h").forEach(t=>t.classList.remove("hl"));$("#fl").hidden=true;apply()}
+$$(".kpi.click").forEach(k=>k.onclick=()=>{const a=k.dataset.act;clearF();const show=(txt)=>{$("#fl").textContent=txt+" ✕ clear";$("#fl").hidden=false;$("#fl").style.cursor="pointer";$("#fl").onclick=clearF};
+ if(acts[a]){fx=acts[a][1];show("Showing: "+acts[a][0]);apply()}else if(a==="value"){sortCol(5,-1);show("Sorted by value")}else if(a==="profit"){sortCol(7,-1);show("Sorted by profit")}
+ else if(a==="top3"){sortCol(5,-1);$$("tbody.h").slice(0,3).forEach(t=>t.classList.add("hl"));show("Top 3 holdings highlighted")}
+ $("#ht").scrollIntoView({behavior:"smooth"})});
+$$("tbody.h tr.m").forEach(r=>r.onclick=e=>{if(e.target.tagName!=="A")r.nextElementSibling.hidden=!r.nextElementSibling.hidden});
+$$(".ex").forEach(b=>b.onclick=async()=>{const o=b.nextElementSibling;o.textContent="Thinking...";const d=await (await fetch("/explain/"+b.dataset.s)).json();o.textContent="";
+ if(d.error){o.textContent=d.error;return}const add=(t,x)=>{const h=document.createElement("b");h.textContent=t;o.appendChild(h);const u=document.createElement("ul");(Array.isArray(x)?x:[x]).forEach(y=>{const l=document.createElement("li");l.textContent=y;u.appendChild(l)});o.appendChild(u)};
+ const p=document.createElement("p");p.textContent=d.headline||"";o.appendChild(p);add("Good signs",d.good||[]);add("Watch out for",d.watch||[]);add("What to do",d.what_to_do||"");const s=document.createElement("small");s.textContent="Written by "+(d._by||"AI")+" from the score data; not advice.";o.appendChild(s)});
+async function refresh(){const keys=$$("tbody.h").map(t=>t.dataset.k);const d=await (await fetch("/api/ltp?keys="+encodeURIComponent(keys.join(",")))).json();if(d.error||!d.prices)return;
+ let val=0,inv=0,mtf=0;$$("tbody.h").forEach(t=>{const p=d.prices[t.dataset.k],q=+t.dataset.q,a=+t.dataset.a,px=t.querySelector(".px");
+  if(p!==undefined){const old=+px.dataset.v;px.dataset.v=p;px.textContent=fm(p,2);if(p!==old){px.classList.add(p>old?"fu":"fd");setTimeout(()=>px.classList.remove("fu","fd"),1800)}
+   t.querySelector(".vl").textContent=fm(q*p);t.querySelector(".vl").dataset.v=q*p;const r=(p/a-1)*100,c=t.querySelector(".rt");c.textContent=(r>=0?"+":"")+r.toFixed(1)+"%";c.dataset.v=r;c.className="rt "+(r>=0?"up":"down");const pf=t.querySelector(".pf"),pv=q*(p-a);pf.textContent=(pv>=0?"+":"")+fm(pv);pf.dataset.v=pv;pf.className="pf "+(pv>=0?"up":"down")}
+  const cur=+px.dataset.v;val+=q*cur;inv+=q*a;if(t.dataset.tag==="MTF")mtf+=q*cur});
+ $("#k-val").textContent="₹"+fm(val);const pn=val-inv;$("#k-ret").textContent=(pn>=0?"+":"")+fm(pn);$("#k-ret").className=pn>=0?"up":"down";$("#k-retp").textContent=(pn>=0?"+":"")+(inv?pn/inv*100:0).toFixed(1)+"%";$("#k-retp").className=pn>=0?"up":"down";
+ if(mtf)$("#k-mtf").textContent="₹"+fm(mtf);$("#stamp").textContent="Prices live as of "+(d.at||new Date().toLocaleTimeString().slice(0,5))+" (updates every 5 minutes)"}
+$("#rf").onclick=refresh;setInterval(refresh,300000);
+</script>{% endblock %}

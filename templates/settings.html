@@ -1,0 +1,7 @@
+{% extends "base.html" %}{% block c %}
+<div class="card"><h1>API credentials</h1><p class="mute">Stored encrypted. Leave a box empty to keep the saved value.</p>
+<form method="post"><input type="hidden" name="csrf" value="{{csrf}}">
+{% for n,l,saved in fields %}<label>{{l}} {% if saved %}<span class="up">saved</span>{% endif %}<input name="{{n}}" type="password" autocomplete="off" placeholder="{{ 'Enter to replace' if saved else 'Not set' }}"></label>{% endfor %}
+<button class="btn">Save</button></form></div>
+<div class="card"><h2>Redirect URLs to register with the brokers</h2>
+<p>Upstox app: <code>{{up_cb}}</code></p><p>Zerodha Kite app: <code>{{kite_cb}}</code></p></div>{% endblock %}

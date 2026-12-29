@@ -1,0 +1,5 @@
+{% extends "base.html" %}{% block c %}<a class="back" href="javascript:history.back()">&larr; Back</a>
+<div class="card"><h1>{{title|safe}}</h1><p class="mute">{{note|safe}}</p>{{form|safe}}
+{% if cols %}<div class="wrap"><table><thead><tr>{% for c in cols %}<th>{{c}}</th>{% endfor %}</tr></thead><tbody>
+{% for r in rows %}<tr>{% for x in r %}<td>{{x|safe}}</td>{% endfor %}</tr>{% else %}<tr><td colspan="{{ cols|length }}" class="mute">Nothing here yet.</td></tr>{% endfor %}
+</tbody></table></div>{% endif %}{{after|safe}}</div>{% endblock %}
